@@ -29,6 +29,8 @@ exploration and import from the package.
   truth; the paired `.ipynb` is gitignored. Edit the `.py`, never the `.ipynb`.
 - `data/`: gitignored; local data files go here.
 - `figures/`: figures for publication, written by notebooks or scripts.
+- Plots use the packaged matplotlib style: `plt.style.use("proj.yuBasic")`
+  (`src/proj/yuBasic.mplstyle`).
 - Use `proj.ROOT`, `proj.DATA`, `proj.FIGS` for paths; no absolute or cwd-relative paths.
 
 ## Conventions

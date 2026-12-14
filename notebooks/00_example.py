@@ -9,6 +9,8 @@ import numpy as np
 
 import proj
 
+plt.style.use("proj.yuBasic")
+
 # %%
 rng = np.random.default_rng(42)
 t = np.sort(rng.uniform(0, 100, 200))

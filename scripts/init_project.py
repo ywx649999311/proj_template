@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD = "proj"
-TEXT_SUFFIXES = {".py", ".toml", ".md", ".yml", ".yaml", ".json"}
+TEXT_SUFFIXES = {".py", ".toml", ".md", ".yml", ".yaml", ".json", ".mplstyle"}
 SKIP_DIRS = {".git", ".venv", "data", "figures"}
 
 
