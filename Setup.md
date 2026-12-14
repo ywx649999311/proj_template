@@ -15,6 +15,14 @@ uv sync --locked               # creates .venv/ from uv.lock, installs Python if
 uv run pre-commit install      # lint/format/lock checks on every commit
 ```
 
+JupyterLab comes with the git and code-formatter extensions. The formatter defaults to
+black, which is not installed; point it at ruff once per machine (Settings → Settings
+Editor → JSON Settings Editor → Jupyterlab Code Formatter):
+
+```
+{"preferences": {"default_formatter": {"python": ["ruff", "ruffformat"]}}}
+```
+
 ### Everyday loop
 
 1. Start work: `git pull`, then `uv sync --locked` if `uv.lock` changed.
