@@ -2,48 +2,57 @@
 name = "proj"
 version = "0.1.0"
 description = ""
-authors = [
-    {name = "Weixiang Yu",email = "astro.flyfish@gmail.com"}
-]
+authors = [{ name = "Weixiang Yu", email = "astro.flyfish@gmail.com" }]
 readme = "README.md"
-requires-python = ">=3.10, <3.13"
-dependencies =[
-    "ipykernel (>=6.29.0, <7.0.0)",
-    "matplotlib (>=3.3.0, <4.0.0)",
-    "pyarrow (>=14.0.0, <20.0.0)",
-    "pandas (>=2.0.0, <3.0.0)"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.4.6",
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
 ]
 
-[tool.poetry.group.dev.dependencies]
-pre-commit = "^3.5.0"
-ruff = "^0.2.1"
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
+]
+notebook = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.6.7",
+    "jupytext>=1.19.8",
+]
 
-[tool.poetry.group.test.dependencies]
-pytest = "^6.0.1"
-pytest-cov = "^2.10.1"
-nox = "^2023.4.22"
-nox-poetry = "^1.0.3"
-poetry-plugin-export = "^1.6.0"
+[tool.uv]
+default-groups = ["dev", "notebook"]
+
+# Pin a co-developed or unreleased dependency (replaces the old other_repos/ dir):
+# [tool.uv.sources]
+# somepkg = { git = "https://github.com/<org>/<repo>", rev = "<commit-sha>" }
+# somepkg = { path = "../somepkg", editable = true }   # local co-development; not portable
 
 [tool.jupytext]
 formats = "ipynb,py:percent"
-notebook_metadata_filter="-all"
+notebook_metadata_filter = "-all"
 
 [tool.ruff]
-target-version = "py312"
 line-length = 88
-select = ["E", "F", 'I', 'W', 'UP']
-ignore = [
-    "E741",    # Allow ambiguous variable names
-    "PLR0911", # Allow many return statements
-    "PLR0913", # Allow many arguments to functions
-    "PLR0915", # Allow many statements
-    "PLR2004", # Allow magic numbers in comparisons
-    "F405",
-    "F403"
-]
+src = ["src"]
 
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+ignore = ["E741"]
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/*" = ["E402", "F403", "F405", "B018"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["slow: long-running tests (deselect with -m 'not slow')"]
 
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"

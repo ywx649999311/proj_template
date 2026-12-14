@@ -1,38 +1,124 @@
-## Setup Instructions
+# Setup and workflow
 
-### Poetry
-1. Install `poetry`:
+Everything runs through [uv](https://docs.astral.sh/uv/). The environment lives in
+`.venv/` inside the project and is defined entirely by `pyproject.toml` and `uv.lock`.
+Never use `pip install` or activate `.venv/` by hand.
 
-> see: https://python-poetry.org/docs/#installing-with-the-official-installer
+## Local (laptop / workstation)
 
-2. Config `poetry`:
+### First time
+
 ```
-poetry config virtualenvs.in-project true
-```
-3. Create the virtual environment for the project:
-```
-poetry install
-```
-<!-- One can activate the virtual env with (when needed to):
-```
-source .venv/bin/activate
-``` -->
-4. Create and add ipykernel for the poetry environment:
-```
-poetry run python3 -m ipykernel install --user --name proj --display-name "proj (poetry)"
+brew install uv                # or: curl -LsSf https://astral.sh/uv/install.sh | sh
+git clone <repo-url> && cd <repo>
+uv sync --locked               # creates .venv/ from uv.lock, installs Python if missing
+uv run pre-commit install      # lint/format/lock checks on every commit
 ```
 
-### Jupytext
-5. Install & enable `jupytext` (for version control notebooks):
+### Everyday loop
 
-    a. Install `jupytext` under the env runing your Jupyter server:
+1. Start work: `git pull`, then `uv sync --locked` if `uv.lock` changed.
+2. Explore in notebooks: `uv run jupyter lab`, open `notebooks/NAME.py` as a notebook
+   (right-click → Open With → Notebook). Jupytext keeps the `.py` and an untracked
+   `.ipynb` in sync; only the `.py` is committed. In VS Code, select
+   `.venv/bin/python` and run the `# %%` cells directly.
+3. Code used twice moves into `src/proj/`, with a test in `tests/`.
+4. Before committing:
 
-    > see: https://jupytext.readthedocs.io/en/latest/install.html#installation
+   ```
+   uv run ruff check --fix . && uv run ruff format .
+   uv run pytest                 # -m "not slow" to skip long tests
+   ```
 
-    b. Restart Jupyter server
+5. `git commit`. The pre-commit hooks rerun ruff and check `uv.lock`. If a hook
+   modifies files the commit is aborted: `git add` the changes and commit again.
 
-### Pre-commit
-6. Run the following:
+### Adding or changing packages
+
 ```
-poetry run pre-commit install
+uv add <pkg>                   # runtime dependency
+uv add --group dev <pkg>       # dev-only tool
+uv remove <pkg>
+uv lock --upgrade && uv sync   # upgrade everything within the allowed ranges
 ```
+
+Each command updates `pyproject.toml`, `uv.lock` and `.venv/` together. Commit
+`pyproject.toml` and `uv.lock` in the same commit. For an unreleased or co-developed
+package, see the `[tool.uv.sources]` example in `pyproject.toml`.
+
+## HPC cluster
+
+The lockfile is cross-platform, so the cluster gets the same package versions as the
+laptop. The differences are where files go and where the network is available.
+
+### First time (on a login node)
+
+```
+curl -LsSf https://astral.sh/uv/install.sh | sh     # installs to ~/.local/bin, no root
+```
+
+Home quotas are usually small, so put uv's cache and Python downloads on work/scratch
+storage. Add to `~/.bashrc`:
+
+```
+export UV_CACHE_DIR=/path/to/work/$USER/.uv-cache
+export UV_PYTHON_INSTALL_DIR=/path/to/work/$USER/.uv-python
+```
+
+Clone the repository onto the same filesystem as the cache (uv hard-links packages
+from the cache into `.venv/`; across filesystems it falls back to copying and warns;
+set `UV_LINK_MODE=copy` to silence it). Then:
+
+```
+git clone <repo-url> && cd <repo>
+uv sync --locked
+uv run pre-commit install      # only if you commit from the cluster
+```
+
+### Running jobs
+
+Compute nodes often have no internet, so build the environment on the login node and
+tell uv not to touch it inside the job:
+
+```
+#!/bin/bash
+#SBATCH ...
+cd /path/to/<repo>
+uv run --no-sync python scripts/my_job.py
+```
+
+Do not run `uv sync` or `uv add` inside a batch job, and do not let many array tasks
+sync at once.
+
+### Notebooks
+
+- Cluster Jupyter portal (e.g. Open OnDemand): register the environment once as a
+  kernel, then pick "proj (uv)" in the portal:
+
+  ```
+  uv run python -m ipykernel install --user --name proj --display-name "proj (uv)"
+  ```
+
+  The portal's Jupyter does not have jupytext unless the admins installed it, so
+  `.py` notebooks may not open as notebooks there. Convert by hand when needed:
+  `uv run jupytext --sync notebooks/NAME.py`.
+- Or run the project's own JupyterLab in an interactive job and tunnel to it:
+  `uv run --no-sync jupyter lab --no-browser --port 8888`, then
+  `ssh -L 8888:<node>:8888 <cluster>` from the laptop. Jupytext pairing works as it
+  does locally.
+
+### Adding or changing packages
+
+Preferred: run `uv add <pkg>` on the laptop, commit and push, then on the login node:
+
+```
+git pull && uv sync --locked
+```
+
+If you must add a package on the cluster, run `uv add <pkg>` on a login node and
+commit `pyproject.toml` and `uv.lock` from there. Either way the two files are the
+only source of truth; if `uv sync --locked` fails, the lockfile is out of date with
+`pyproject.toml` — run `uv lock` and commit, do not delete `uv.lock`.
+
+Packages that need a cluster-specific build (CUDA wheels, MPI-linked `mpi4py`, etc.)
+need extra configuration in `pyproject.toml`; handle those case by case.
