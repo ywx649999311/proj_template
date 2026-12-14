@@ -12,7 +12,7 @@ Never use `pip install` or activate `.venv/` by hand.
 brew install uv                # or: curl -LsSf https://astral.sh/uv/install.sh | sh
 git clone <repo-url> && cd <repo>
 uv sync --locked               # creates .venv/ from uv.lock, installs Python if missing
-uv run pre-commit install      # lint/format/lock checks on every commit
+uv run pre-commit install      # commit checks + notebook sync after pull/checkout
 ```
 
 JupyterLab comes with the git and code-formatter extensions. The formatter defaults to
@@ -23,12 +23,28 @@ Editor → JSON Settings Editor → Jupyterlab Code Formatter):
 {"preferences": {"default_formatter": {"python": ["ruff", "ruffformat"]}}}
 ```
 
+Jupyter AI adds a chat panel whose "Claude" persona is Claude Code: it can read a
+notebook and its outputs, edit cells and run them. It needs Claude Code installed and
+logged in, plus one adapter per machine:
+
+```
+npm install -g @agentclientprotocol/claude-agent-acp
+```
+
+It edits and runs cells, and runs shell commands, without asking first. It works on
+the `.ipynb`: keep that open, not the `.py`, so it shares your live kernel.
+
 ### Everyday loop
 
-1. Start work: `git pull`, then `uv sync --locked` if `uv.lock` changed.
-2. Explore in notebooks: `uv run jupyter lab`, open `notebooks/NAME.py` as a notebook
-   (right-click → Open With → Notebook). Jupytext keeps the `.py` and an untracked
-   `.ipynb` in sync; only the `.py` is committed. In VS Code, select
+1. Start work: save open notebooks, `git pull`, then `uv sync --locked` if `uv.lock`
+   changed. A git hook then runs `jupytext --sync` on `notebooks/*.py`, creating or
+   refreshing each untracked `.ipynb`. Outputs are kept, including those of cells
+   whose code changed upstream, so re-run those cells.
+2. Explore in notebooks: `uv run jupyter lab` and open `notebooks/NAME.ipynb`. Saving
+   it updates the tracked `NAME.py`; only the `.py` is committed. Do not open the
+   `.py` and the `.ipynb` of one notebook at the same time: each gets its own kernel.
+   After creating a new `.py` notebook by hand, run
+   `uv run jupytext --sync notebooks/NAME.py` to get its `.ipynb`. In VS Code, select
    `.venv/bin/python` and run the `# %%` cells directly.
 3. Code used twice moves into `src/proj/`, with a test in `tests/`.
 4. Before committing:
@@ -80,7 +96,7 @@ set `UV_LINK_MODE=copy` to silence it). Then:
 ```
 git clone <repo-url> && cd <repo>
 uv sync --locked
-uv run pre-commit install      # only if you commit from the cluster
+uv run pre-commit install      # commit checks + notebook sync after pull/checkout
 ```
 
 ### Running jobs

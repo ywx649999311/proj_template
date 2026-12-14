@@ -1,3 +1,7 @@
+# `pre-commit install` sets up all three hook types.
+default_install_hook_types: [pre-commit, post-merge, post-checkout]
+default_stages: [pre-commit]
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -20,3 +24,15 @@ repos:
     rev: 0.13.15
     hooks:
       - id: uv-lock
+
+  # After a pull or branch switch, create/refresh the untracked .ipynb of each
+  # notebook from its tracked .py (cell outputs are kept).
+  - repo: local
+    hooks:
+      - id: jupytext-sync
+        name: sync notebooks (.py -> .ipynb)
+        entry: uv run --no-sync jupytext --sync notebooks/*.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [post-merge, post-checkout]

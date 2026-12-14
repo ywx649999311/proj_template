@@ -24,6 +24,9 @@ coverage.xml
 *.ipynb
 .ipynb_checkpoints/
 
+# Jupyter AI chat transcripts
+*.chat
+
 # Data and secrets
 data/*
 !data/.gitkeep
