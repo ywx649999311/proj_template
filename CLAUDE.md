@@ -43,3 +43,5 @@ exploration and import from the package.
   value copied from the code's own output.
 - Before finishing a change: ruff clean and `uv run pytest` passing. Report failures;
   do not weaken or delete a test to make it pass.
+- Before opening a PR: run the `code-review` skill on the branch diff, fix the real
+  findings, and list any you left unfixed in the PR description.
