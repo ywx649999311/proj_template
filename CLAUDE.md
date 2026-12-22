@@ -46,7 +46,8 @@ exploration and import from the package.
   do not weaken or delete a test to make it pass.
 - Exception: for changes to numerical code (likelihoods, kernels, samplers, solvers),
   check as much as needed, including old-vs-new comparisons and limiting cases.
-- Do what was asked. List other problems you notice at the end, but don't fix them.
+- Do what was asked. List other pre-existing problems you notice at the end, but don't fix
+  them.
 - Before launching anything slow, say what it is and roughly how long it should take.
 - Before opening a PR: run the `code-review` skill at `high` on the branch diff,
   fix the real findings, and list any you left unfixed in the PR description.
