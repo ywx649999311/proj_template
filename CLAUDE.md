@@ -41,7 +41,12 @@ exploration and import from the package.
 - Numerical tests compare with explicit tolerances (`np.testing.assert_allclose`), and
   where possible check against an analytic or independently computed result, not a
   value copied from the code's own output.
-- Before finishing a change: ruff clean and `uv run pytest` passing. Report failures;
+- While working, run only the tests for what you changed, and don't re-run passing
+  tests. Before finishing: ruff clean and one full `uv run pytest`. Report failures;
   do not weaken or delete a test to make it pass.
+- Exception: for changes to numerical code (likelihoods, kernels, samplers, solvers),
+  check as much as needed, including old-vs-new comparisons and limiting cases.
+- Do what was asked. List other problems you notice at the end, but don't fix them.
+- Before launching anything slow, say what it is and roughly how long it should take.
 - Before opening a PR: run the `code-review` skill at `high` on the branch diff,
   fix the real findings, and list any you left unfixed in the PR description.
